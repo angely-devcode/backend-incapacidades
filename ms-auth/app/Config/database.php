@@ -19,5 +19,5 @@ $capsule->addConnection([
         'prefix' => '',
     ]);
 
-$capsule->setAsGlobal();
-$capsule->bootEloquent();
+$capsule->setAsGlobal(); //Permite acceder a la configuración de Eloquent de forma global
+$capsule->bootEloquent(); //inicializa Eloquent para trabajar con sus modelos 

@@ -32,6 +32,7 @@ $app->add(function (Request $request, RequestHandler $handler): Response {
     ->withHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
 });
 
+//Ruta de prueba del microservicio
 $app->get('/ping', function (Request $request, Response $response) {
     $payload = json_encode([
         'status' => 'ok',
@@ -44,15 +45,5 @@ $app->get('/ping', function (Request $request, Response $response) {
 // Cargar rutas de autenticación
 $authRoutes = require __DIR__ . '/../app/Routes/auth.php';
 $authRoutes($app);
-
-//Ruta de prueba del microservicio
-$app->get('/ping', function (Request $request, Response $response) {
-    $payload = json_encode([
-        'status' => 'ok',
-        'mensaje' => 'ms-auth activo en puerto 8001'
-    ]);
-    $response->getBody()->write($payload);
-    return $response->withHeader('Content-Type', 'application/json');
-});
 
 $app->run();
