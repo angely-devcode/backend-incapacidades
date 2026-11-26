@@ -1,0 +1,66 @@
+### Variables de entorno para ms-empleados
+@baseUrl = http://localhost:8002
+@token = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+### 1. Verificar estado del microservicio ms-empleados
+GET {{baseUrl}}/ping
+Accept: application/json
+
+### 2. Listar todos los empleados
+GET {{baseUrl}}/empleados
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 3. Listar empleados filtrados por texto y estado
+GET {{baseUrl}}/empleados?buscar=Carlos&estado=activo
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 4. Consultar un empleado por ID
+GET {{baseUrl}}/empleados/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 5. Crear un nuevo empleado
+POST {{baseUrl}}/empleados
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "nombres": "Andres Felipe",
+    "apellidos": "Gomez Silva",
+    "documento": "1049650222",
+    "correo": "andres.gomez@empresa.com",
+    "telefono": "3125558899",
+    "cargo": "Desarrollador Backend",
+    "area": "Tecnologia",
+    "fecha_ingreso": "2026-02-01"
+}
+
+### 6. Actualizar datos de un empleado (ID 1)
+PUT {{baseUrl}}/empleados/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "nombres": "Carlos Alberto",
+    "apellidos": "Ramirez",
+    "documento": "1000123456",
+    "correo": "carlos@empresa.com",
+    "telefono": "3001234567",
+    "cargo": "Analista Senior",
+    "area": "Tecnologia",
+    "fecha_ingreso": "2024-01-15"
+}
+
+### 7. Cambiar estado del empleado (activar / inactivar)
+PATCH {{baseUrl}}/empleados/1/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "estado": "inactivo"
+}

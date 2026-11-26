@@ -1,0 +1,37 @@
+### Variables de entorno para pruebas
+@baseUrl = http://localhost:8001
+@token = pega_aqui_el_token_que_devuelve_login
+
+### 1. Verificar estado del microservicio ms-auth
+GET {{baseUrl}}/ping
+Accept: application/json
+
+### 2. Iniciar sesión (Credenciales válidas)
+POST {{baseUrl}}/login
+Content-Type: application/json
+Accept: application/json
+
+{
+    "identificador": "admin",
+    "contrasena": "admin123"
+}
+
+### 3. Iniciar sesión (Credenciales incorrectas - Prueba error 401)
+POST {{baseUrl}}/login
+Content-Type: application/json
+Accept: application/json
+
+{
+    "identificador": "admin",
+    "contrasena": "clave_equivocada"
+}
+
+### 4. Validar sesión activa (Reemplaza @token arriba con el recibido en /login)
+GET {{baseUrl}}/validar-sesion
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 5. Cerrar sesión
+POST {{baseUrl}}/logout
+Authorization: Bearer {{token}}
+Accept: application/json
