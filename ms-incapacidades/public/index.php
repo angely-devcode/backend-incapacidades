@@ -42,4 +42,8 @@ $app->get('/ping', function (Request $request, Response $response) {
     return $response->withHeader('Content-Type', 'application/json');
 });
 
+// Cargar rutas del módulo de incapacidades
+$incapacidadesRoutes = require __DIR__ . '/../app/Routes/incapacidades.php';
+$incapacidadesRoutes($app);
+
 $app->run();

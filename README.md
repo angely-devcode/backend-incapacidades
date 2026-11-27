@@ -118,7 +118,7 @@ Invalida el token actual y marca `sesion_activa` como `false` en la base de dato
 * **Posibles Errores:**
   * `400 Bad Request`: No se envió el token en la cabecera `Authorization`.
 
-  ---
+---------------
 
 ### 2. Microservicio de Empleados (`ms-empleados` — Puerto 8002)
 
@@ -252,3 +252,87 @@ Registra un nuevo empleado en `db_empleados` con estado inicial `activo`.
 ```
 * **Posibles Errores:**
   * `404 Not Found`: Empleado no encontrado.
+
+
+---------------
+
+### 3. Microservicio de Incapacidades Médicas (`ms-incapacidades` — Puerto 8003)
+
+*Nota: Todos los endpoints de `/incapacidades` requieren la cabecera `Authorization: Bearer <token>`.*
+
+#### 3.1 Verificar estado del servicio
+* **Método:** `GET`
+* **Endpoint:** `/ping`
+* **Headers:** Ninguno
+* **Respuesta Exitosa (`200 OK`):**
+```json
+{
+  "status": "ok",
+  "mensaje": "ms-incapacidades activo en puerto 8003"
+}
+```
+
+#### 3.2 Listar incapacidades (con filtros opcionales)
+* **Método:** `GET`
+* **Endpoint:** `/incapacidades` (Parámetros opcionales: `?empleado_id=1&tipo=enfermedad_general&estado=aprobada&buscar=texto`)
+* **Headers:**
+  * `Authorization: Bearer <token>`
+* **Respuesta Exitosa (`200 OK`):** Devuelve `total` y el arreglo `incapacidades`.
+
+#### 3.3 Consultar incapacidad por ID
+* **Método:** `GET`
+* **Endpoint:** `/incapacidades/{id}`
+* **Headers:**
+  * `Authorization: Bearer <token>`
+* **Respuesta Exitosa (`200 OK`):** Devuelve el objeto `incapacidad`.
+* **Posibles Errores:**
+  * `404 Not Found`: Incapacidad médica no encontrada.
+
+#### 3.4 Registrar incapacidad médica
+Calcula automáticamente `dias_incapacidad` de forma inclusiva y verifica que no existan incapacidades vigentes cruzadas para el mismo empleado.
+* **Método:** `POST`
+* **Endpoint:** `/incapacidades`
+* **Headers:**
+  * `Authorization: Bearer <token>`
+  * `Content-Type: application/json`
+* **Cuerpo de la petición (`Body`):**
+```json
+{
+  "empleado_id": 1,
+  "fecha_inicio": "2026-07-01",
+  "fecha_fin": "2026-07-04",
+  "tipo": "enfermedad_general",
+  "diagnostico_general": "Gripe estacional aguda",
+  "entidad_medica": "EPS Sura",
+  "observaciones": "Reposo en casa"
+}
+```
+* **Valores permitidos para `tipo`:** `enfermedad_general`, `accidente_laboral`, `licencia_medica`, `incapacidad_temporal`.
+* **Respuesta Exitosa (`201 Created`):** Devuelve mensaje y el registro creado con `dias_incapacidad` calculado y `estado: "registrada"`.
+* **Posibles Errores:**
+  * `400 Bad Request`: Campos obligatorios vacíos, tipo inválido o `fecha_fin` anterior a `fecha_inicio`.
+  * `409 Conflict`: El empleado ya tiene una incapacidad activa (`registrada`, `en_revision` o `aprobada`) cruzada en ese rango de fechas.
+
+#### 3.5 Actualizar incapacidad médica
+* **Método:** `PUT`
+* **Endpoint:** `/incapacidades/{id}`
+* **Headers:**
+  * `Authorization: Bearer <token>`
+  * `Content-Type: application/json`
+* **Cuerpo de la petición (`Body`):** Misma estructura JSON que `POST /incapacidades`.
+* **Respuesta Exitosa (`200 OK`):** Devuelve la incapacidad actualizada con el nuevo cálculo de días.
+
+#### 3.6 Cambiar estado de una incapacidad
+* **Método:** `PATCH`
+* **Endpoint:** `/incapacidades/{id}/estado`
+* **Headers:**
+  * `Authorization: Bearer <token>`
+  * `Content-Type: application/json`
+* **Cuerpo de la petición (`Body`):**
+```json
+{
+  "estado": "aprobada"
+}
+```
+* **Valores permitidos para `estado`:** `registrada`, `en_revision`, `aprobada`, `rechazada`, `finalizada`.
+* **Respuesta Exitosa (`200 OK`):** Devuelve el mensaje de confirmación y el objeto actualizado.

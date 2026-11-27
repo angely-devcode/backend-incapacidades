@@ -1,0 +1,64 @@
+### Variables de entorno para ms-incapacidades
+@baseUrl = http://localhost:8003
+@token = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+### 1. Verificar estado del microservicio ms-incapacidades
+GET {{baseUrl}}/ping
+Accept: application/json
+
+### 2. Listar todas las incapacidades
+GET {{baseUrl}}/incapacidades
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 3. Filtrar incapacidades por empleado, tipo y estado
+GET {{baseUrl}}/incapacidades?empleado_id=1&estado=aprobada
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 4. Consultar una incapacidad por ID
+GET {{baseUrl}}/incapacidades/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 5. Registrar una nueva incapacidad
+POST {{baseUrl}}/incapacidades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "empleado_id": 2,
+    "fecha_inicio": "2026-08-10",
+    "fecha_fin": "2026-08-14",
+    "tipo": "accidente_laboral",
+    "diagnostico_general": "Esguince leve de muñeca",
+    "entidad_medica": "ARL Positiva",
+    "observaciones": "Férula por 5 días"
+}
+
+### 6. Actualizar datos de una incapacidad (ID 2)
+PUT {{baseUrl}}/incapacidades/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "empleado_id": 2,
+    "fecha_inicio": "2026-06-08",
+    "fecha_fin": "2026-06-11",
+    "tipo": "licencia_medica",
+    "diagnostico_general": "Control médico general extendido",
+    "entidad_medica": "Hospital Regional",
+    "observaciones": "Ampliación de 1 día adicional"
+}
+
+### 7. Cambiar estado de una incapacidad (ID 2 -> aprobada)
+PATCH {{baseUrl}}/incapacidades/2/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "estado": "aprobada"
+}
