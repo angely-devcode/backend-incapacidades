@@ -1,0 +1,31 @@
+### Variables de entorno para ms-seguimiento
+@baseUrl = http://localhost:8004
+@token = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+### 1. Verificar estado del microservicio ms-seguimiento
+GET {{baseUrl}}/ping
+Accept: application/json
+
+### 2. Listar todo el historial de seguimientos
+GET {{baseUrl}}/seguimientos
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 3. Consultar historial cronológico de una incapacidad específica (ID 1)
+GET {{baseUrl}}/seguimientos/incapacidad/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 4. Registrar un nuevo seguimiento (Debe responder 201 Created)
+POST {{baseUrl}}/seguimientos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "incapacidad_id": 2,
+    "fecha": "2026-06-09",
+    "comentario": "Soporte médico verificado con entidad hospitalaria",
+    "estado": "aprobada",
+    "usuario_responsable": "admin"
+}

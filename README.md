@@ -336,3 +336,74 @@ Calcula automáticamente `dias_incapacidad` de forma inclusiva y verifica que no
 ```
 * **Valores permitidos para `estado`:** `registrada`, `en_revision`, `aprobada`, `rechazada`, `finalizada`.
 * **Respuesta Exitosa (`200 OK`):** Devuelve el mensaje de confirmación y el objeto actualizado.
+
+--------------
+
+### 4. Microservicio de Seguimiento y Trazabilidad (`ms-seguimiento` — Puerto 8004)
+
+*Nota: Todos los endpoints de `/seguimientos` requieren la cabecera `Authorization: Bearer <token>`.*
+
+#### 4.1 Verificar estado del servicio
+* **Método:** `GET`
+* **Endpoint:** `/ping`
+* **Headers:** Ninguno
+* **Respuesta Exitosa (`200 OK`):**
+```json
+{
+  "status": "ok",
+  "mensaje": "ms-seguimiento activo en puerto 8004"
+}
+```
+
+#### 4.2 Listar seguimientos (con filtros opcionales)
+* **Método:** `GET`
+* **Endpoint:** `/seguimientos` (Parámetros opcionales: `?incapacidad_id=1&estado=aprobada&buscar=texto`)
+* **Headers:**
+  * `Authorization: Bearer <token>`
+* **Respuesta Exitosa (`200 OK`):** Devuelve `total` y el arreglo `seguimientos`.
+
+#### 4.3 Consultar trazabilidad por incapacidad
+Obtiene el historial cronológico completo de novedades para una incapacidad médica específica.
+* **Método:** `GET`
+* **Endpoint:** `/seguimientos/incapacidad/{incapacidad_id}`
+* **Headers:**
+  * `Authorization: Bearer <token>`
+* **Respuesta Exitosa (`200 OK`):**
+```json
+{
+  "incapacidad_id": 1,
+  "total": 2,
+  "seguimientos": [
+    {
+      "id": 1,
+      "incapacidad_id": 1,
+      "fecha": "2026-06-01",
+      "comentario": "Incapacidad registrada correctamente",
+      "estado": "registrada",
+      "usuario_responsable": "gestionhumana"
+    }
+  ]
+}
+```
+
+#### 4.4 Registrar novedad de seguimiento
+* **Método:** `POST`
+* **Endpoint:** `/seguimientos`
+* **Headers:**
+  * `Authorization: Bearer <token>`
+  * `Content-Type: application/json`
+* **Cuerpo de la petición (`Body`):**
+```json
+{
+  "incapacidad_id": 2,
+  "fecha": "2026-06-09",
+  "comentario": "Soporte médico verificado con entidad hospitalaria",
+  "estado": "aprobada",
+  "usuario_responsable": "admin"
+}
+```
+* **Valores permitidos para `estado`:** `registrada`, `en_revision`, `aprobada`, `rechazada`, `finalizada`.
+* **Respuesta Exitosa (`201 Created`):** Devuelve el mensaje de confirmación y el registro `seguimiento` creado.
+* **Posibles Errores:**
+  * `400 Bad Request`: Campos obligatorios vacíos, fecha con formato inválido o estado no permitido.
+  * `401 Unauthorized`: Token ausente o inválido.
