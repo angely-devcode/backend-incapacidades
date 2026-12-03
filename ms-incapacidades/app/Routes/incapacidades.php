@@ -5,6 +5,7 @@ use Slim\Routing\RouteCollectorProxy;
 use App\Controllers\IncapacidadController;
 use App\Middleware\AuthMiddleware;
 
+//Definición de rutas protegidas para la gestión de incapacidades médicas en ms-incapacidades
 return function (App $app) {
     $app->group('/incapacidades', function (RouteCollectorProxy $group) {
         $group->get('', [IncapacidadController::class, 'listar']);

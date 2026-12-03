@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+//Modelo Eloquent que representa la tabla "Incapacidades" en db_incapacidades
 class Incapacidad extends Model
 {
     protected $table = 'incapacidades';

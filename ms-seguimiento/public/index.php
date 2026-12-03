@@ -5,19 +5,23 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Slim\Factory\AppFactory;
 
+//Cargar dependencias y conexión a base de datos
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/../app/Config/database.php';
 
 $app = AppFactory::create();
 
+//Middlewares base de Slim 4
 $app->addBodyParsingMiddleware();
 $app->addRoutingMiddleware();
 $app->addErrorMiddleware(true, true, true);
 
+//Habilitar peticiones de options para CORS
 $app->options('/{routes:.+}', function (Request $request, Response $response) {
     return $response;
 });
 
+//Middleware global CORS
 $app->add(function (Request $request, RequestHandler $handler): Response {
     $response = $handler->handle($request);
     return $response
@@ -26,6 +30,7 @@ $app->add(function (Request $request, RequestHandler $handler): Response {
         ->withHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
 });
 
+//Ruta de verificacion del microservicio
 $app->get('/ping', function (Request $request, Response $response) {
     $payload = json_encode([
         'status' => 'ok',

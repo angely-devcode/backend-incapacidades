@@ -8,6 +8,7 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Slim\Psr7\Response as SlimResponse;
 
+//Middleware encargado de proteger los endpoints exigiendo un token de sesión válido
 class AuthMiddleware implements MiddlewareInterface
 {
     public function process(Request $request, RequestHandler $handler): Response
@@ -24,12 +25,13 @@ class AuthMiddleware implements MiddlewareInterface
             return $this->unauthorizedResponse('Acceso denegado. Token de sesión no proporcionado o inválido.');
         }
 
-        // Adjuntar el token validado a la petición por si el controlador lo necesita
+        //Guardar el token extraído en los atributos de la petición
         $request = $request->withAttribute('token', $matches[1]);
 
         return $handler->handle($request);
     }
 
+    //Genera una respuesta HTTP 401 Unauthorized en formato JSON con cabecera CORS
     private function unauthorizedResponse(string $mensaje): Response
     {
         $response = new SlimResponse();

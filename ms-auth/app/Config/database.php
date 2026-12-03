@@ -2,9 +2,11 @@
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Dotenv\Dotenv;
 
+//Cargar variable de entorno desde el archivo .env ubicado en la raíz del microservicio
 $dotenv = Dotenv::createImmutable(__DIR__ . '/../../');
 $dotenv->safeLoad();
 
+//Inicializar el gestor de base de datos (Eloquent)
 $capsule = new Capsule;
 
 $capsule->addConnection([
@@ -19,5 +21,6 @@ $capsule->addConnection([
         'prefix' => '',
     ]);
 
-$capsule->setAsGlobal(); //Permite acceder a la configuración de Eloquent de forma global
-$capsule->bootEloquent(); //inicializa Eloquent para trabajar con sus modelos 
+//Hacer que la instancia Eloquent esté disponible globalmente e iniciarla
+$capsule->setAsGlobal();
+$capsule->bootEloquent(); 

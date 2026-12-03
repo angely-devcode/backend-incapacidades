@@ -7,6 +7,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use App\Models\Incapacidad;
 use DateTime;
 
+//controlador encargado de la gestión de incapacidades médicas, validaciones de fechas y calculo automático de días
 class IncapacidadController
 {
     private const TIPOS_PERMITIDOS = [
@@ -24,6 +25,7 @@ class IncapacidadController
         'finalizada'
     ];
 
+    //Listar incapacidades médicas con filtros por empleado, tipo, estado, fechas y búsqueda general
     public function listar(Request $request, Response $response): Response
     {
         $params     = $request->getQueryParams();
@@ -31,6 +33,9 @@ class IncapacidadController
         $tipo       = trim($params['tipo'] ?? '');
         $estado     = trim($params['estado'] ?? '');
         $buscar     = trim($params['buscar'] ?? '');
+        $fecha       = trim($params['fecha'] ?? '');
+        $fechaInicio = trim($params['fecha_inicio'] ?? '');
+        $fechaFin    = trim($params['fecha_fin'] ?? '');
 
         $query = Incapacidad::query()->orderBy('id', 'desc');
 
@@ -46,11 +51,27 @@ class IncapacidadController
             $query->where('estado', $estado);
         }
 
+        // Filtrar incapacidades vigentes en una fecha puntual
+        if ($fecha !== '') {
+            $query->where('fecha_inicio', '<=', $fecha)
+                ->where('fecha_fin', '>=', $fecha);
+        }
+
+        // Filtrar por rango de fecha de inicio y/o finalización
+        if ($fechaInicio !== '') {
+            $query->where('fecha_inicio', '>=', $fechaInicio);
+        }
+
+        if ($fechaFin !== '') {
+            $query->where('fecha_fin', '<=', $fechaFin);
+        }
+
+        // Búsqueda por texto en diagnóstico, entidad médica u observaciones
         if ($buscar !== '') {
             $query->where(function ($q) use ($buscar) {
                 $q->where('diagnostico_general', 'LIKE', "%{$buscar}%")
-                  ->orWhere('entidad_medica', 'LIKE', "%{$buscar}%")
-                  ->orWhere('observaciones', 'LIKE', "%{$buscar}%");
+                    ->orWhere('entidad_medica', 'LIKE', "%{$buscar}%")
+                    ->orWhere('observaciones', 'LIKE', "%{$buscar}%");
             });
         }
 
@@ -62,6 +83,7 @@ class IncapacidadController
         ], 200);
     }
 
+    //Consulta una incapacidad médica específica por su ID.
     public function obtenerPorId(Request $request, Response $response, array $args): Response
     {
         $id = (int) ($args['id'] ?? 0);
@@ -78,6 +100,7 @@ class IncapacidadController
         ], 200);
     }
 
+    //Registrar nueva incapacidad médica, calcula días automáticamente, evita cruces con fechas de otras incapacidades
     public function crear(Request $request, Response $response): Response
     {
         $datos = $request->getParsedBody() ?? [];
@@ -90,6 +113,7 @@ class IncapacidadController
         $entidadMedica      = trim($datos['entidad_medica'] ?? '');
         $observaciones      = trim($datos['observaciones'] ?? '');
 
+        //Validar campos obligatorios
         if (
             $empleadoId <= 0 ||
             $fechaInicio === '' ||
@@ -103,17 +127,20 @@ class IncapacidadController
             ], 400);
         }
 
+        //Validar que el tipo de incapacidad sea uno de los permitidos
         if (!in_array($tipo, self::TIPOS_PERMITIDOS, true)) {
             return $this->jsonResponse($response, [
                 'mensaje' => 'Tipo de incapacidad no válido.'
             ], 400);
         }
 
+        //Validar fechas y obtener calculo de días 
         $validacionFechas = $this->validarYCalcularFechas($fechaInicio, $fechaFin);
         if (isset($validacionFechas['error'])) {
             return $this->jsonResponse($response, ['mensaje' => $validacionFechas['error']], 400);
         }
 
+        //Evitar duplicidad de fechas para el mismo empleado
         $traslape = $this->buscarTraslape($empleadoId, $fechaInicio, $fechaFin);
         if ($traslape) {
             return $this->jsonResponse($response, [
@@ -139,6 +166,7 @@ class IncapacidadController
         ], 201);
     }
 
+    //Actualiza los datos y fechas de una incapacidad existente recalculando los días totales
     public function actualizar(Request $request, Response $response, array $args): Response
     {
         $id = (int) ($args['id'] ?? 0);
@@ -184,6 +212,7 @@ class IncapacidadController
             return $this->jsonResponse($response, ['mensaje' => $validacionFechas['error']], 400);
         }
 
+        //Verificar traslapes excluyendo el registro actual
         $traslape = $this->buscarTraslape($empleadoId, $fechaInicio, $fechaFin, $id);
         if ($traslape) {
             return $this->jsonResponse($response, [
@@ -208,6 +237,7 @@ class IncapacidadController
         ], 200);
     }
 
+    //Cambia el estado administrativo de la incapacidad
     public function cambiarEstado(Request $request, Response $response, array $args): Response
     {
         $id = (int) ($args['id'] ?? 0);
@@ -237,6 +267,7 @@ class IncapacidadController
         ], 200);
     }
 
+    //Validar formato de fecha, que la fecha fin sea >= que la fecha inicio y calcular cantidad de días
     private function validarYCalcularFechas(string $fechaInicio, string $fechaFin): array
     {
         $dtInicio = DateTime::createFromFormat('Y-m-d', $fechaInicio);
@@ -255,13 +286,14 @@ class IncapacidadController
         ];
     }
 
+    //Verifica si el empleado tiene otra incapacidad activa que solape con el rango indicado
     private function buscarTraslape(int $empleadoId, string $fechaInicio, string $fechaFin, ?int $excluirId = null): ?Incapacidad
     {
         $query = Incapacidad::where('empleado_id', $empleadoId)
             ->whereIn('estado', ['registrada', 'en_revision', 'aprobada'])
             ->where(function ($q) use ($fechaInicio, $fechaFin) {
                 $q->where('fecha_inicio', '<=', $fechaFin)
-                  ->where('fecha_fin', '>=', $fechaInicio);
+                    ->where('fecha_fin', '>=', $fechaInicio);
             });
 
         if ($excluirId !== null) {
@@ -271,6 +303,7 @@ class IncapacidadController
         return $query->first();
     }
 
+    //Retorna una respuesta HTTP estándar en formato JSON.
     private function jsonResponse(Response $response, array $payload, int $status = 200): Response
     {
         $response->getBody()->write(json_encode($payload));

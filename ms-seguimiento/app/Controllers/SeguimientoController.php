@@ -7,6 +7,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use App\Models\Seguimiento;
 use DateTime;
 
+//Controlador encargado del historial administrativo y trazabilidad de incapacidades
 class SeguimientoController
 {
     private const ESTADOS_PERMITIDOS = [
@@ -17,6 +18,7 @@ class SeguimientoController
         'finalizada'
     ];
 
+    //Listar todos los registros de seguimiento con filtros opcionales por incapacidad, estado o texto
     public function listar(Request $request, Response $response): Response
     {
         $params        = $request->getQueryParams();
@@ -39,7 +41,7 @@ class SeguimientoController
         if ($buscar !== '') {
             $query->where(function ($q) use ($buscar) {
                 $q->where('comentario', 'LIKE', "%{$buscar}%")
-                  ->orWhere('usuario_responsable', 'LIKE', "%{$buscar}%");
+                    ->orWhere('usuario_responsable', 'LIKE', "%{$buscar}%");
             });
         }
 
@@ -51,6 +53,7 @@ class SeguimientoController
         ], 200);
     }
 
+    //Obtiene la linea de tiempo cronológica completa de una incapacidad específica
     public function listarPorIncapacidad(Request $request, Response $response, array $args): Response
     {
         $incapacidadId = (int) ($args['incapacidad_id'] ?? 0);
@@ -67,6 +70,7 @@ class SeguimientoController
         ], 200);
     }
 
+    //Registr una nueva acción de seguimineto administrativo sobre una incapacidad
     public function crear(Request $request, Response $response): Response
     {
         $datos = $request->getParsedBody() ?? [];
@@ -77,6 +81,7 @@ class SeguimientoController
         $estado             = trim($datos['estado'] ?? '');
         $usuarioResponsable = trim($datos['usuario_responsable'] ?? '');
 
+        //Validar que no se registren seguimineto vacíos ni sin responsable
         if (
             $incapacidadId <= 0 ||
             $fecha === '' ||
@@ -89,12 +94,14 @@ class SeguimientoController
             ], 400);
         }
 
+        //Validar que el estado actualizado pertenezca al flujo permitido
         if (!in_array($estado, self::ESTADOS_PERMITIDOS, true)) {
             return $this->jsonResponse($response, [
                 'mensaje' => 'Estado no válido. Valores permitidos: ' . implode(', ', self::ESTADOS_PERMITIDOS) . '.'
             ], 400);
         }
 
+        //Validar formato de fecha
         $dtFecha = DateTime::createFromFormat('Y-m-d', $fecha);
         if (!$dtFecha || $dtFecha->format('Y-m-d') !== $fecha) {
             return $this->jsonResponse($response, [
@@ -116,6 +123,7 @@ class SeguimientoController
         ], 201);
     }
 
+    //Retorna una respuesta HTTP estandar en formato JSON
     private function jsonResponse(Response $response, array $payload, int $status = 200): Response
     {
         $response->getBody()->write(json_encode($payload));

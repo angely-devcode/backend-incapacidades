@@ -8,6 +8,7 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Slim\Psr7\Response as SlimResponse;
 
+//Middleware encargado de validar la presencia y formato del token en cada petición
 class AuthMiddleware implements MiddlewareInterface
 {
     public function process(Request $request, RequestHandler $handler): Response
@@ -19,6 +20,7 @@ class AuthMiddleware implements MiddlewareInterface
             $authHeader = $serverParams['HTTP_AUTHORIZATION'] ?? '';
         }
 
+        // Verificar formato "Bearer <64_caracteres_hex>"
         if (!preg_match('/^Bearer\s+([a-f0-9]{64})$/i', trim($authHeader), $matches)) {
             return $this->unauthorizedResponse('Acceso denegado. Token de sesión no proporcionado o inválido.');
         }
@@ -28,6 +30,7 @@ class AuthMiddleware implements MiddlewareInterface
         return $handler->handle($request);
     }
 
+    //Retorna una respuesta HTTP 401 en formato JSON con cabeceras CORS.
     private function unauthorizedResponse(string $mensaje): Response
     {
         $response = new SlimResponse();

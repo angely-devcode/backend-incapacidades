@@ -6,8 +6,10 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use App\Models\Empleado;
 
+//Controlador CRUD y gestión de estados para los empleados de la organización
 class EmpleadoController
 {
+    //Listar todos los empleados filtrando por estado y busqueda general
     public function listar(Request $request, Response $response): Response
     {
         $params = $request->getQueryParams();
@@ -16,18 +18,20 @@ class EmpleadoController
 
         $query = Empleado::query()->orderBy('id', 'desc');
 
+        //Filtro por estado activo/inactivo
         if ($estado !== '' && in_array($estado, ['activo', 'inactivo'], true)) {
             $query->where('estado', $estado);
         }
 
+        //Filtro de búsqueda por texto en múltiple columnas 
         if ($buscar !== '') {
             $query->where(function ($q) use ($buscar) {
                 $q->where('nombres', 'LIKE', "%{$buscar}%")
-                  ->orWhere('apellidos', 'LIKE', "%{$buscar}%")
-                  ->orWhere('documento', 'LIKE', "%{$buscar}%")
-                  ->orWhere('correo', 'LIKE', "%{$buscar}%")
-                  ->orWhere('cargo', 'LIKE', "%{$buscar}%")
-                  ->orWhere('area', 'LIKE', "%{$buscar}%");
+                    ->orWhere('apellidos', 'LIKE', "%{$buscar}%")
+                    ->orWhere('documento', 'LIKE', "%{$buscar}%")
+                    ->orWhere('correo', 'LIKE', "%{$buscar}%")
+                    ->orWhere('cargo', 'LIKE', "%{$buscar}%")
+                    ->orWhere('area', 'LIKE', "%{$buscar}%");
             });
         }
 
@@ -39,6 +43,7 @@ class EmpleadoController
         ], 200);
     }
 
+    //Consulta el detalle de un empleado específico por ID
     public function obtenerPorId(Request $request, Response $response, array $args): Response
     {
         $id = (int) ($args['id'] ?? 0);
@@ -55,6 +60,7 @@ class EmpleadoController
         ], 200);
     }
 
+    //Registra un nuevo empleado validando campos obligatorios, formato de correo, validez de fecha, documento y correo electrónico
     public function crear(Request $request, Response $response): Response
     {
         $datos = $request->getParsedBody() ?? [];
@@ -68,6 +74,7 @@ class EmpleadoController
         $area         = trim($datos['area'] ?? '');
         $fechaIngreso = trim($datos['fecha_ingreso'] ?? '');
 
+        //Validar que ningún campo obligatoria vaya vacío
         if (
             $nombres === '' ||
             $apellidos === '' ||
@@ -83,12 +90,21 @@ class EmpleadoController
             ], 400);
         }
 
+        //Validar formato del correo electrónico
         if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
             return $this->jsonResponse($response, [
                 'mensaje' => 'El formato del correo electrónico no es válido.'
             ], 400);
         }
 
+        //Validar que la fecha de ingreso sea valida según el formato YYYY-MM-DD
+        if (!$this->esFechaValida($fechaIngreso)) {
+            return $this->jsonResponse($response, [
+                'mensaje' => 'La fecha de ingreso no es válida. Use el formato AAAA-MM-DD.'
+            ], 400);
+        }
+
+        //Verificar que no existe otro empleado con el mismo documento o correo
         $duplicado = Empleado::where('documento', $documento)
             ->orWhere('correo', $correo)
             ->first();
@@ -99,6 +115,7 @@ class EmpleadoController
             ], 409);
         }
 
+        //Crear registro en la base de datos con estado inicial activo
         $empleado = Empleado::create([
             'nombres'       => $nombres,
             'apellidos'     => $apellidos,
@@ -117,6 +134,7 @@ class EmpleadoController
         ], 201);
     }
 
+    //Actualiza la información personal y laboral de un empleado existente
     public function actualizar(Request $request, Response $response, array $args): Response
     {
         $id = (int) ($args['id'] ?? 0);
@@ -160,11 +178,17 @@ class EmpleadoController
             ], 400);
         }
 
+        if (!$this->esFechaValida($fechaIngreso)) {
+            return $this->jsonResponse($response, [
+                'mensaje' => 'La fecha de ingreso no es válida. Use el formato AAAA-MM-DD.'
+            ], 400);
+        }
+
         // Validar duplicados excluyendo al empleado actual
         $duplicado = Empleado::where('id', '!=', $id)
             ->where(function ($q) use ($documento, $correo) {
                 $q->where('documento', $documento)
-                  ->orWhere('correo', $correo);
+                    ->orWhere('correo', $correo);
             })
             ->first();
 
@@ -191,6 +215,7 @@ class EmpleadoController
         ], 200);
     }
 
+    //Cambia el estado del empleado entre activio/inactivo
     public function cambiarEstado(Request $request, Response $response, array $args): Response
     {
         $id = (int) ($args['id'] ?? 0);
@@ -220,6 +245,14 @@ class EmpleadoController
         ], 200);
     }
 
+    //Valida que una cadena de texto corresponda a una recha real según el formato
+    private function esFechaValida(string $fecha): bool
+    {
+        $d = \DateTime::createFromFormat('Y-m-d', $fecha);
+        return $d && $d->format('Y-m-d') === $fecha;
+    }
+
+    //Retorna una respuesta HTTP en formato JSON
     private function jsonResponse(Response $response, array $payload, int $status = 200): Response
     {
         $response->getBody()->write(json_encode($payload));
