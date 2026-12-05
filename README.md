@@ -16,6 +16,7 @@ Arquitectura distribuida compuesta por 4 microservicios independientes desarroll
 1. **Base de datos:** Importar el archivo `database/setup_databases.sql` en MySQL (phpMyAdmin o consola) para crear las 4 bases de datos y sus registros iniciales.
 2. **Dependencias:** Ejecutar `composer install` dentro de cada carpeta (`ms-auth`, `ms-empleados`, `ms-incapacidades`, `ms-seguimiento`).
 3. **Variables de entorno:** Crear un archivo `.env` en la raíz de cada microservicio con las credenciales de MySQL (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`).
+
 4. **Encender servidores:** Ejecutar en terminales independientes dentro de cada carpeta:
    ```bash
    php -S localhost:8001 -t public   # en ms-auth
@@ -23,6 +24,15 @@ Arquitectura distribuida compuesta por 4 microservicios independientes desarroll
    php -S localhost:8003 -t public   # en ms-incapacidades
    php -S localhost:8004 -t public   # en ms-seguimiento
    ```
+
+### Plantilla de archivo `.env`
+
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=db_name
+DB_USERNAME=root
+DB_PASSWORD=
+
 
 ## Usuarios de Prueba (`db_auth`)
 
